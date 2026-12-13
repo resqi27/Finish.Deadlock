@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e4ede8">
+  <meta name="description" content="DeadlockOS — Interactive Kernel Workbench untuk simulasi Deadlock, Resource Allocation Graph, dan Banker's Algorithm.">
+  <title>DeadlockOS — Interactive Kernel Workbench</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Animated Cyber Matrix & Aurora Backdrop -->
+  <div class="os-wallpaper" aria-hidden="true">
+    <div class="aurora aurora-a"></div>
+    <div class="aurora aurora-b"></div>
+    <div class="cyber-grid"></div>
+  </div>
+
+  <!-- OS Process Boot / Context-Switch Curtain (APK/OS App Switcher Feel) -->
+  <div class="ctx-loader" id="os-switch-toast" aria-hidden="true">
+    <div class="ctx-card">
+      <div class="ctx-ring-wrap">
+        <span class="ctx-ring"></span>
+        <span class="ctx-ring ctx-ring-2"></span>
+        <span class="ctx-core">⚡</span>
+      </div>
+      <div class="ctx-info">
+        <span class="ctx-pid" id="os-toast-pid">KERNEL::SWITCH [PID 309]</span>
+        <strong id="os-toast-title">Membuka Modul...</strong>
+        <div class="ctx-bar"><span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULL APP WORKBENCH SHELL ==================== -->
+  <div class="os-desktop">
+
+    <!-- LEFT APP DOCK / SIDEBAR -->
+    <aside class="app-rail" aria-label="Menu Aplikasi Utama">
+      <a class="os-logo" href="#home" data-view="home" title="DeadlockOS Dashboard">
+        <div class="logo-cube">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="logo-copy">
+          <b>Deadlock<em>OS</em></b>
+          <small>v2.4 KERNEL LAB</small>
+        </div>
+      </a>
+
+      <div class="rail-section-label">WORKSPACE</div>
+      <nav class="rail-nav" id="top-nav">
+        <span class="rail-glider" id="nav-glider" aria-hidden="true"></span>
+
+        <button class="rail-btn nav-link active" data-view="home" type="button">
+          <span class="rail-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+          </span>
+          <span class="rail-text">
+            <b>Command Center</b>
+            <small>Overview &amp; Live Monitor</small>
+          </span>
+        </button>
+
+        <button class="rail-btn nav-link" data-view="rag" type="button">
+          <span class="rail-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><rect x="15" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="15" width="6" height="6" rx="1.5"/><path d="M9 6h6M18 9v6M15 18H9M6 15V9"/></svg>
+          </span>
+          <span class="rail-text">
+            <b>RAG Graph Studio</b>
+            <small>Drag &amp; Deteksi Siklus</small>
+          </span>
+          <span class="rail-badge">LIVE</span>
+        </button>
+
+        <button class="rail-btn nav-link" data-view="banker" type="button">
+          <span class="rail-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L3 7l9 5 9-5-9-5z"/><path d="M3 17l9 5 9-5"/><path d="M3 12l9 5 9-5"/></svg>
+          </span>
+          <span class="rail-text">
+            <b>Banker Engine</b>
+            <small>Safety &amp; Request Sim</small>
+          </span>
+        </button>
+
+        <button class="rail-btn nav-link" data-view="learn" type="button">
+          <span class="rail-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13z"/><path d="M9 7h6M9 11h6"/></svg>
+          </span>
+          <span class="rail-text">
+            <b>Teori &amp; Quiz OS</b>
+            <small>5 Modul + Evaluasi</small>
+          </span>
+        </button>
+      </nav>
+
+      <!-- Live Mini CPU/Resource Telemetry Widget in Sidebar -->
+      <div class="rail-telemetry">
+        <div class="tele-head">
+          <span>KERNEL HEARTBEAT</span>
+          <b id="cpu-load-text">24%</b>
+        </div>
+        <div class="wave-bars" id="wave-bars" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="tele-status">
+          <i class="pulse-dot"></i>
+          <span id="telemetry-text">STATE: MONITOR</span>
+        </div>
+      </div>
+
+      <div class="rail-footer">
+        <button class="util-btn" id="sound-toggle" type="button" aria-pressed="true" title="Efek Suara UI">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label">SFX On</span>
+        </button>
+        <button class="util-btn" id="theme-toggle" type="button" aria-pressed="false" title="Ganti Mode Tema">
+          <span class="theme-icon">☾</span>
+          <span class="theme-label">Gelap</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN OS WINDOW WORKSPACE -->
+    <div class="os-workspace">
+      <!-- Top OS System Bar -->
+      <header class="os-statusbar">
+        <div class="win-controls" aria-hidden="true">
+          <span class="wc-red"></span>
+          <span class="wc-amber"></span>
+          <span class="wc-green"></span>
+        </div>
+        <div class="os-breadcrumb">
+          <span class="bc-root">deadlock-os</span>
+          <i>/</i>
+          <strong id="active-module-title">command-center.sys</strong>
+        </div>
+
+        <div class="statusbar-right">
+          <!-- 4 Accent Color Theme Swatches -->
+          <div class="accent-picker" role="group" aria-label="Pilih warna aksen sistem">
+            <button class="accent-dot active" data-accent="emerald" type="button" title="Tema Mint Emerald"></button>
+            <button class="accent-dot" data-accent="cyan" type="button" title="Tema Cyber Cyan"></button>
+            <button class="accent-dot" data-accent="violet" type="button" title="Tema Royal Violet"></button>
+            <button class="accent-dot" data-accent="amber" type="button" title="Tema Amber Gold"></button>
+          </div>
+
+          <!-- Explicit Light / Dark Segmented Switcher -->
+          <div class="mode-segmented" role="group" aria-label="Pilih mode tampilan terang atau gelap">
+            <button class="mode-seg-btn active" id="mode-light-btn" type="button">
+              <span>☀</span> Terang
+            </button>
+            <button class="mode-seg-btn" id="mode-dark-btn" type="button">
+              <span>☾</span> Gelap
+            </button>
+          </div>
+
+          <div class="sys-pill">
+            <span class="sys-dot"></span>
+            <span id="live-proc-counter">3 PROSES AKTIF</span>
+          </div>
+          <div class="sys-clock" id="sys-clock">19:30:00</div>
+        </div>
+      </header>
+
+      <div class="route-progress" id="route-progress" aria-hidden="true"></div>
+
+      <!-- APP VIEWS CONTAINER -->
+      <main class="os-stage" id="app-stage">
+
+        <!-- ==================== APP 1: COMMAND CENTER (HOME + GAMBAR DEADLOCK) ==================== -->
+        <section class="view active" id="home-view">
+          <div class="cmd-grid">
+            <!-- Hero Interactive Banner -->
+            <div class="cmd-hero-card">
+              <div class="cmd-hero-copy">
+                <div class="os-chip"><span class="pulse-dot"></span> OPERATING SYSTEMS SIMULATION SUITE</div>
+                <h1>Eksplorasi <em>Deadlock</em> dalam Ruang Kernel Interaktif.</h1>
+                <p>Bukan sekadar teks statis — geser node proses, bangun siklus di <strong>RAG Studio</strong>, uji klaim resource runtime pada <strong>Banker Engine</strong>, dan amati bagaimana sistem operasi mencegah kebuntuan.</p>
+                <div class="cmd-cta-row">
+                  <button class="button primary" data-view="rag" type="button">
+                    <span>Buka RAG Graph Studio</span>
+                    <i>→</i>
+                  </button>
+                  <button class="button secondary" data-view="banker" type="button">
+                    <span>Buka Banker Engine</span>
+                    <i>⚡</i>
+                  </button>
+                  <button class="button ghost" data-view="learn" data-scroll="quiz" type="button">
+                    <span>Uji Mini Quiz</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Visual Gambar Deadlock App Showcase + Toggle Interaktif -->
+              <div class="cmd-visual-showcase">
+                <div class="radar-head">
+                  <span>DEADLOCK VISUAL MAP</span>
+                  <button class="mini-pill-btn" id="home-toggle-sim" type="button">Uji Status Siklus ⟳</button>
+                </div>
+                <div class="hero-img-frame" id="home-img-frame">
+                  <img src="deadlock-hero.jpg" alt="Ilustrasi Proses P1 dan P2 saling menunggu Resource R1 dan R2 pada kondisi Deadlock" class="hero-deadlock-img">
+                  <div class="img-floating-chip chip-tl">
+                    <span class="chip-dot alloc"></span>
+                    <span>P1 &amp; P2 ↔ R1 &amp; R2</span>
+                  </div>
+                  <div class="img-floating-chip chip-br" data-view="rag" title="Klik untuk buka RAG Studio">
+                    <span>Coba di Kanvas ↗</span>
+                  </div>
+                </div>
+                <div class="radar-status unsafe" id="home-radar-badge">🔒 CIRCULAR WAIT: P1 → R2 → P2 → R1 → P1</div>
+              </div>
+            </div>
+
+            <!-- 3 Interactive Launchpad Bento Modules -->
+            <div class="bento-row">
+              <article class="bento-card" data-view="rag">
+                <div class="bento-top">
+                  <span class="bento-tag emerald">MODULE 01 • INTERACTIVE CANVAS</span>
+                  <span class="bento-arrow">↗</span>
+                </div>
+                <h3>RAG Graph Studio</h3>
+                <p>Geser posisi node dengan mouse, tambahkan panah sendiri atau jalankan 3 skenario (Single-Instance Deadlock, Aman, &amp; Multi-Instance).</p>
+                <div class="bento-meta">
+                  <span>● Drag &amp; Drop Node</span>
+                  <span>● Deadlock Recovery</span>
+                </div>
+              </article>
+
+              <article class="bento-card" data-view="banker">
+                <div class="bento-top">
+                  <span class="bento-tag violet">MODULE 02 • DYNAMIC MATRIX</span>
+                  <span class="bento-arrow">↗</span>
+                </div>
+                <h3>Banker’s Safety Engine</h3>
+                <p>Tambah/kurangi jumlah proses (P1–P5), visualisasikan balok resource secara live, dan uji Resource-Request Algorithm.</p>
+                <div class="bento-meta">
+                  <span>● Dynamic Process Count</span>
+                  <span>● Runtime Request Check</span>
+                </div>
+              </article>
+
+              <article class="bento-card" data-view="learn">
+                <div class="bento-top">
+                  <span class="bento-tag amber">MODULE 03 • THEORY &amp; QUIZ</span>
+                  <span class="bento-arrow">↗</span>
+                </div>
+                <h3>Knowledge &amp; Evaluasi</h3>
+                <p>Pelajari 4 kondisi Coffman, aturan siklus RAG, perbedaan Unsafe vs Deadlock, lalu kerjakan kuis interaktif.</p>
+                <div class="bento-meta">
+                  <span>● 4 Syarat Coffman</span>
+                  <span>● Skor Instan</span>
+                </div>
+              </article>
+            </div>
+
+            <!-- Live Kernel Event Terminal Feed -->
+            <div class="terminal-strip">
+              <div class="term-header">
+                <span class="term-title">▸ KERNEL EVENT LOG (LIVE STREAM)</span>
+                <button class="term-clear" id="clear-kernel-log" type="button">Bersihkan Log</button>
+              </div>
+              <div class="term-body" id="kernel-log-feed" aria-live="polite"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== APP 2: RAG GRAPH STUDIO (STANDALONE APP) ==================== -->
+        <section class="view" id="rag-view">
+          <div class="studio-header">
+            <div>
+              <span class="eyebrow">MODULE 01 • INTERACTIVE RESOURCE ALLOCATION GRAPH</span>
+              <h2>RAG Graph Studio &amp; Cycle Detector</h2>
+            </div>
+            <div class="studio-header-right">
+              <span class="state-pill neutral" id="rag-state">SIAP DIJALANKAN</span>
+            </div>
+          </div>
+
+          <div class="rag-workbench">
+            <!-- Interactive Graph Canvas -->
+            <div class="rag-canvas-card">
+              <div class="canvas-toolbar">
+                <div class="toolbar-legends">
+                  <span><i class="legend-process"></i> Process (Drag!)</span>
+                  <span><i class="legend-resource"></i> Resource (Drag!)</span>
+                  <span><i class="legend-arrow"></i> Alloc (R→P)</span>
+                  <span><i class="legend-arrow dashed"></i> Req (P→R)</span>
+                </div>
+                <div class="toolbar-tools">
+                  <button id="rag-builder-toggle" class="tool-chip" type="button" title="Klik 2 node berurutan untuk menambah/menghapus panah">
+                    <span>✎ Sambung Panah: OFF</span>
+                  </button>
+                  <button id="rag-reset" class="tool-chip" type="button">Reset ↺</button>
+                </div>
+              </div>
+
+              <!-- Step Progress Bar -->
+              <div class="rag-timeline" id="rag-timeline">
+                <span class="tl-node active">Idle</span>
+                <span class="tl-bar"></span>
+                <span class="tl-node">1</span>
+                <span class="tl-bar"></span>
+                <span class="tl-node">2</span>
+                <span class="tl-bar"></span>
+                <span class="tl-node">3</span>
+                <span class="tl-bar" id="rag-tl-bar-4"></span>
+                <span class="tl-node" id="rag-tl-node-4">4</span>
+              </div>
+
+              <div class="rag-svg-stage" id="rag-stage-box">
+                <svg id="rag-svg" viewBox="0 0 680 370" role="img" aria-label="Kanvas interaktif RAG"></svg>
+              </div>
+
+              <div class="canvas-hint" id="rag-hint-bar">
+                💡 <b>Interaktif:</b> Geser (drag) lingkaran Proses atau kotak Resource sesukamu! Aktifkan <b>"Sambung Panah"</b> di kanan atas untuk membuat siklus sendiri.
+              </div>
+            </div>
+
+            <!-- Right Inspector & Controls -->
+            <div class="rag-inspector">
+              <div class="control-label">PILIH PRESET SKENARIO</div>
+              <div class="scenario-options">
+                <label class="scenario-option selected">
+                  <input type="radio" name="rag-scenario" value="deadlock" checked>
+                  <span class="scenario-body">
+                    <b>1. Deadlock (Single Instance)</b>
+                    <small>Siklus tertutup P1 ↔ P2 → SYSTEM UNSAFE</small>
+                  </span>
+                  <i aria-hidden="true">✕</i>
+                </label>
+                <label class="scenario-option">
+                  <input type="radio" name="rag-scenario" value="safe">
+                  <span class="scenario-body">
+                    <b>2. Aman (Tanpa Siklus)</b>
+                    <small>P1 selesai &amp; lepas R1 → SYSTEM SAFE</small>
+                  </span>
+                  <i aria-hidden="true">✓</i>
+                </label>
+                <label class="scenario-option">
+                  <input type="radio" name="rag-scenario" value="multi">
+                  <span class="scenario-body">
+                    <b>3. Multi-Instance (Siklus Aman) ★</b>
+                    <small>R1 (2 inst): ada siklus tapi P3 lepas R1!</small>
+                  </span>
+                  <i aria-hidden="true">★</i>
+                </label>
+              </div>
+
+              <div class="rag-action-group">
+                <button id="rag-run" class="button primary full" type="button">
+                  <span>Jalankan Simulasi &amp; Vonis</span>
+                  <i>▶</i>
+                </button>
+                <div class="split-btns">
+                  <button id="rag-step-btn" class="button secondary" type="button">
+                    <span>Langkah +1</span>
+                    <i>→</i>
+                  </button>
+                  <button id="rag-verify-custom" class="button secondary" type="button" title="Periksa apakah graf hasil editanmu mengandung Deadlock">
+                    <span>Cek Grafku</span>
+                    <i>⚡</i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="step-status" id="rag-step">Siap. Jalankan simulasi otomatis, bertahap, atau rakit panah sendiri.</div>
+
+              <div class="result-box" id="rag-result">
+                <span class="result-symbol">◎</span>
+                <div>
+                  <b>Menunggu Eksekusi</b>
+                  <p>Hasil deteksi siklus &amp; status keamanan sistem akan muncul di sini.</p>
+                </div>
+              </div>
+
+              <button id="rag-recover-btn" class="button recover-btn full hidden-recover" type="button">
+                <span>🛠 Pulihkan Deadlock (Preempt / Kill Proses)</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== APP 3: BANKER ENGINE (STANDALONE APP) ==================== -->
+        <section class="view" id="banker-view">
+          <div class="studio-header">
+            <div>
+              <span class="eyebrow">MODULE 02 • DYNAMIC BANKER’S SAFETY &amp; REQUEST ENGINE</span>
+              <h2>Banker’s Algorithm Workbench</h2>
+            </div>
+            <div class="studio-header-right">
+              <span class="state-pill neutral" id="banker-state">BELUM DIANALISIS</span>
+            </div>
+          </div>
+
+          <!-- Top Live Resource Pool Visualizer -->
+          <div class="pool-banner">
+            <div class="pool-card">
+              <div class="pool-top">
+                <span>AVAILABLE / WORK POOL SAAT INI</span>
+                <strong id="available-display">A = 3 <i>/</i> B = 2</strong>
+              </div>
+              <div class="pool-chips-row">
+                <div class="chip-meter">
+                  <small>RES A</small>
+                  <div class="unit-dots" id="unit-dots-a"></div>
+                  <div class="work-track"><span id="work-bar-a" style="width:50%"></span></div>
+                </div>
+                <div class="chip-meter">
+                  <small>RES B</small>
+                  <div class="unit-dots" id="unit-dots-b"></div>
+                  <div class="work-track"><span id="work-bar-b" style="width:40%"></span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="exec-controls-card">
+              <div class="control-label">KONTROL EKSEKUSI ALGORITMA</div>
+              <div class="banker-actions">
+                <button class="button secondary btn-sm" id="banker-reset" type="button">Reset ↺</button>
+                <button class="button secondary btn-sm" id="banker-prev" type="button" disabled>← Mundur</button>
+                <button class="button secondary btn-sm" id="banker-auto" type="button">Auto-Run ▶</button>
+                <button class="button primary btn-sm" id="banker-next" type="button">Mulai Analisis →</button>
+              </div>
+              <div id="sequence-display" class="sequence-flow">
+                <span class="sequence-empty">Safe Sequence akan tersusun secara live di sini...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="banker-grid">
+            <div class="banker-editor">
+              <div class="editor-heading">
+                <div class="avail-inline">
+                  <span>Available Awal:</span>
+                  <label>A <input id="available-a" type="number" min="0" step="1" value="3" inputmode="numeric"></label>
+                  <label>B <input id="available-b" type="number" min="0" step="1" value="2" inputmode="numeric"></label>
+                  <button class="tiny-button" id="banker-apply" type="button">Terapkan ✓</button>
+                </div>
+                <div class="preset-group">
+                  <button class="chip-btn" id="banker-add-proc" type="button" title="Tambah proses baru">+ Proses</button>
+                  <button class="chip-btn" id="banker-rem-proc" type="button" title="Kurangi proses terakhir">− Proses</button>
+                  <button class="chip-btn" id="preset-safe" type="button">Preset SAFE</button>
+                  <button class="chip-btn danger-chip" id="preset-unsafe" type="button">Preset UNSAFE</button>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table editable-table">
+                  <thead>
+                    <tr>
+                      <th>PID</th>
+                      <th colspan="2">Allocation</th>
+                      <th colspan="2">Max</th>
+                      <th colspan="2">Need (Max−Alloc)</th>
+                      <th>Status</th>
+                    </tr>
+                    <tr class="subhead">
+                      <th>Proses</th>
+                      <th>A</th><th>B</th>
+                      <th>A</th><th>B</th>
+                      <th>A</th><th>B</th>
+                      <th>State</th>
+                    </tr>
+                  </thead>
+                  <tbody id="banker-table"></tbody>
+                </table>
+              </div>
+              <div class="editor-note" id="banker-validation" aria-live="polite">Kamu bisa mengubah angka, menambah proses hingga P5, atau menguji preset.</div>
+            </div>
+
+            <div class="banker-side">
+              <div class="banker-log">
+                <div class="log-head">
+                  <span class="control-label">KERNEL TRACE LOG</span>
+                  <button class="tiny-button" id="banker-copy-report" type="button">📋 Salin Laporan</button>
+                </div>
+                <div id="banker-log-content" aria-live="polite">Tekan “Mulai Analisis” atau “Auto-Run” untuk memeriksa kecukupan Need ≤ Available pada tiap proses.</div>
+              </div>
+
+              <div class="request-simulator">
+                <span class="req-badge">★ NILAI PLUS • RESOURCE-REQUEST ALGORITHM</span>
+                <b>Uji Permintaan Resource Runtime</b>
+                <p class="req-desc">Simulasikan proses yang tiba-tiba meminta tambahan resource dan lihat apakah Kernel mengizinkan atau melakukan <em>rollback</em> demi mencegah Unsafe State.</p>
+                <div class="req-controls">
+                  <label>
+                    <span>Proses</span>
+                    <select id="req-process"></select>
+                  </label>
+                  <label>
+                    <span>+Res A</span>
+                    <input id="req-a" type="number" min="0" step="1" value="1" inputmode="numeric">
+                  </label>
+                  <label>
+                    <span>+Res B</span>
+                    <input id="req-b" type="number" min="0" step="1" value="0" inputmode="numeric">
+                  </label>
+                  <button class="button primary btn-sm" id="req-submit" type="button">
+                    <span>Uji Request</span>
+                    <i>⚡</i>
+                  </button>
+                </div>
+                <div class="req-feedback" id="req-feedback" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== APP 4: KNOWLEDGE & QUIZ ==================== -->
+        <section class="view" id="learn-view">
+          <div class="studio-header">
+            <div>
+              <span class="eyebrow">MODULE 03 • OS DOCUMENTATION &amp; INTERACTIVE QUIZ</span>
+              <h2>Konsep Inti &amp; Evaluasi Pemahaman</h2>
+            </div>
+            <div class="studio-header-right">
+              <span class="state-pill current" id="learn-progress-text">MODUL 1 / 5</span>
+            </div>
+          </div>
+
+          <div class="learn-layout">
+            <aside class="learn-sidebar" aria-label="Daftar bab materi">
+              <button class="lesson-link active" data-lesson="deadlock" type="button">
+                <span class="lesson-num">01</span>
+                <span class="lesson-title">Apa itu Deadlock?</span>
+              </button>
+              <button class="lesson-link" data-lesson="rag" type="button">
+                <span class="lesson-num">02</span>
+                <span class="lesson-title">Resource Allocation Graph</span>
+              </button>
+              <button class="lesson-link" data-lesson="banker" type="button">
+                <span class="lesson-num">03</span>
+                <span class="lesson-title">Banker’s Algorithm</span>
+              </button>
+              <button class="lesson-link" data-lesson="conditions" type="button">
+                <span class="lesson-num">04</span>
+                <span class="lesson-title">Empat Syarat Coffman</span>
+              </button>
+              <button class="lesson-link" data-lesson="quiz" type="button">
+                <span class="lesson-num">05</span>
+                <span class="lesson-title">Mini Quiz Evaluasi</span>
+              </button>
+            </aside>
+
+            <div class="lesson-stage">
+              <div class="lesson-content" id="lesson-content"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom App Dock (APK Feel on Smartphones) -->
+  <nav class="mobile-dock" aria-label="Navigasi aplikasi mobile">
+    <button class="dock-item active" data-view="home" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+      <span>Center</span>
+    </button>
+    <button class="dock-item" data-view="rag" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><rect x="15" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="15" width="6" height="6" rx="1.5"/><path d="M9 6h6M18 9v6M15 18H9M6 15V9"/></svg>
+      <span>RAG</span>
+    </button>
+    <button class="dock-item" data-view="banker" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L3 7l9 5 9-5-9-5z"/><path d="M3 17l9 5 9-5"/><path d="M3 12l9 5 9-5"/></svg>
+      <span>Banker</span>
+    </button>
+    <button class="dock-item" data-view="learn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13z"/><path d="M9 7h6M9 11h6"/></svg>
+      <span>Materi</span>
+    </button>
+  </nav>
+
+  <!-- Full-screen SAFE / UNSAFE Verdict Modal (Shared by RAG & Banker) -->
+  <div class="decision-overlay" id="banker-decision-overlay" aria-hidden="true" role="status" aria-live="assertive">
+    <div class="decision-backdrop"></div>
+    <div class="decision-modal" role="presentation">
+      <div class="decision-source-pill" id="decision-source-pill">KERNEL VERDICT</div>
+      <div class="decision-icon-wrap" id="decision-icon-wrap">
+        <svg class="decision-icon decision-check" id="decision-check" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="decision-circle" cx="60" cy="60" r="53"/>
+          <path class="decision-mark" d="M31 62 L51 81 L91 39"/>
+        </svg>
+        <svg class="decision-icon decision-cross" id="decision-cross" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="decision-circle" cx="60" cy="60" r="53"/>
+          <path class="decision-mark" d="M39 39 L81 81 M81 39 L39 81"/>
+        </svg>
+      </div>
+      <div class="decision-kicker" id="decision-kicker">ANALISIS SELESAI</div>
+      <h2 id="decision-title">SYSTEM SAFE</h2>
+      <p id="decision-description">Semua proses dapat diselesaikan dengan urutan aman.</p>
+      <button type="button" class="decision-dismiss" id="decision-dismiss">Tinjau Visual &amp; Log Kernel ↓</button>
+      <button type="button" class="decision-restore" id="decision-restore">Coba Skenario Lainnya</button>
+    </div>
+  </div>
+
+  <!-- Micro-Burst Particle Layer -->
+  <div class="click-fx-layer" id="click-fx-layer" aria-hidden="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
